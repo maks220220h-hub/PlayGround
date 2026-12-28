@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#07142b">
+  <meta name="description" content="МЦД-3: Машинист — 2D-симулятор электропоезда на линии Зеленоград — Крюково — Раменское. Шесть поездов, 39 станций, остановки, двери и расписание.">
+  <title>МЦД-3: Машинист — симулятор электропоезда</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23e95b0c'/%3E%3Ctext x='32' y='46' font-family='Arial' font-size='40' font-weight='900' text-anchor='middle' fill='white'%3E3%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== МЕНЮ ===================== -->
+  <section id="menuScreen" class="menu-screen" aria-label="Главное меню">
+    <header class="menu-topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><span>МЦД</span><b>3</b></div>
+        <div class="brand-text">
+          <strong>Машинист<span class="brand-extra"> МЦД-3</span></strong>
+          <small>Зеленоград — Крюково · Раменское</small>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="menuSoundBtn" class="chip-btn" type="button" aria-label="Звук" aria-pressed="true">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" class="stroke"/></svg>
+          <span>Звук</span>
+        </button>
+        <button id="menuHelpBtn" class="chip-btn" type="button">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm.1 14.2a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2zM13.4 13v-.6c0-1.4 1.7-1.8 1.7-3.1A1.9 1.9 0 0 0 13 7.4c-1.5 0-2.5 1-2.6 2.5h1.9c0-.6.3-1 .8-1s.8.3.8.8c0 .9-1.6 1.2-1.6 3.3z" class="fill"/></svg>
+          <span>Как играть</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="menu-content">
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="pulse-dot"></span> Симулятор машиниста · диаметр D3</div>
+          <h1>Ведите поезд<br><span class="hl">по МЦД-3</span></h1>
+          <p class="lead">39 станций от Зеленограда до Раменского. Выберите электропоезд, точно остановитесь у платформы, откройте двери и уложитесь в график.</p>
+
+          <div class="setup-grid">
+            <div class="setup-block">
+              <span class="field-label">Направление</span>
+              <div class="segmented" id="dirSeg" role="group" aria-label="Направление">
+                <button type="button" data-dir="1" class="active" aria-pressed="true">Крюково → Ипподром</button>
+                <button type="button" data-dir="-1" aria-pressed="false">Ипподром → Крюково</button>
+              </div>
+            </div>
+            <div class="setup-block">
+              <span class="field-label">Длительность смены</span>
+              <div class="segmented" id="shiftSeg" role="group" aria-label="Длительность смены">
+                <button type="button" data-len="5" class="active" aria-pressed="true">5 остановок</button>
+                <button type="button" data-len="9" aria-pressed="false">9 остановок</button>
+                <button type="button" data-len="39" aria-pressed="false">Вся линия</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="routeSummary" class="route-summary" aria-live="polite"></div>
+
+          <div class="hero-actions">
+            <button id="startBtn" class="btn-primary btn-xl" type="button" aria-label="Начать игру">
+              <span class="btn-play" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" class="fill"/></svg>
+              </span>
+              <span class="btn-text"><b>Начать игру</b><small id="startSub">Поездка на «Иволге 3.0»</small></span>
+            </button>
+            <button id="howBtn" class="btn-ghost" type="button">Как играть</button>
+          </div>
+        </div>
+
+        <aside class="preview-card" aria-label="Выбранный поезд">
+          <div class="preview-canvas-wrap">
+            <canvas id="previewCanvas" aria-hidden="true"></canvas>
+            <div class="preview-badge" id="previewRole">Цифровой электропоезд</div>
+            <div class="preview-title">
+              <h2 id="previewName">Иволга 3.0</h2>
+              <span id="previewNote">ЭГЭ2Тв · ТВЗ</span>
+            </div>
+          </div>
+          <div class="preview-body">
+            <p id="previewDesc" class="preview-desc"></p>
+            <div class="stat-bars" id="previewStats"></div>
+          </div>
+        </aside>
+      </section>
+
+      <section class="picker" aria-label="Выбор электропоезда">
+        <div class="section-head">
+          <h3>Выберите электропоезд</h3>
+          <span>6 моделей · разные динамика, скорость и вместимость</span>
+        </div>
+        <div class="train-grid" id="trainGrid" role="radiogroup" aria-label="Электропоезда"></div>
+      </section>
+
+      <footer class="menu-foot">
+        <span>Линия D3 · 39 станций · 83 км</span>
+        <span class="dot-sep"></span>
+        <span>Дистанция в игре масштабирована для динамичного темпа, схема и порядок станций — как на МЦД-3</span>
+      </footer>
+    </main>
+  </section>
+
+  <!-- ===================== ИГРА ===================== -->
+  <section id="gameScreen" class="game-screen" aria-label="Игровой экран" hidden>
+    <header class="game-topbar">
+      <div class="brand small">
+        <div class="brand-mark" aria-hidden="true"><span>МЦД</span><b>3</b></div>
+        <div class="brand-text">
+          <strong>Машинист</strong>
+          <small id="gameRouteLabel">Крюково → Ипподром</small>
+        </div>
+      </div>
+
+      <div class="hud" id="hud">
+        <div class="hud-item"><span>Время</span><strong id="hudTime">00:00</strong></div>
+        <div class="hud-item"><span>В салоне</span><strong id="hudPax">0</strong></div>
+        <div class="hud-item"><span>Очки</span><strong id="hudScore">0</strong></div>
+        <div class="hud-item" id="hudDelayItem"><span>График</span><strong id="hudDelay">—</strong></div>
+      </div>
+
+      <div class="top-actions">
+        <button id="routeSheetBtn" class="icon-btn mobile-only" type="button" aria-label="Маршрут смены">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M6 4v10a3 3 0 0 0 3 3h6a3 3 0 0 1 3 3M6 4l-2 2m2-2 2 2" class="stroke"/><circle cx="6" cy="4" r="1.7" class="fill"/><circle cx="18" cy="20" r="1.7" class="fill"/></svg>
+          <span>Маршрут</span>
+        </button>
+        <button id="soundBtn" class="icon-btn" type="button" aria-label="Звук" aria-pressed="true">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" class="stroke"/></svg>
+        </button>
+        <button id="pauseBtn" class="icon-btn" type="button" aria-label="Пауза">
+          <svg viewBox="0 0 24 24" class="ico"><rect x="6" y="5" width="4" height="14" rx="1" class="fill"/><rect x="14" y="5" width="4" height="14" rx="1" class="fill"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="game-main">
+      <div class="stage" id="stage">
+        <canvas id="scene" aria-label="Вид из кабины: путь, платформа и поезд"></canvas>
+
+        <div class="stage-top">
+          <div class="next-card" id="nextCard">
+            <span class="label" id="nextLabel">Следующая остановка</span>
+            <strong id="nextName">Фирсановская</strong>
+            <div class="next-meta">
+              <span id="stopDistance">0 м до метки</span>
+              <span id="stopStatus">Подъезжаете</span>
+            </div>
+          </div>
+          <div class="stage-top-right">
+            <div class="delay-chip" id="delayChip"><span class="dot"></span><b id="delayChipText">По расписанию</b></div>
+            <div class="zone-chip" id="limitChip">Лимит <b id="limitChipVal">140</b> км/ч</div>
+          </div>
+        </div>
+
+        <div class="speedo" aria-label="Скорость">
+          <svg class="speedo-ring" viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="42" class="ring-bg"/>
+            <circle cx="50" cy="50" r="42" class="ring-fill" id="speedRing"/>
+            <circle cx="50" cy="50" r="42" class="ring-limit" id="limitRing"/>
+          </svg>
+          <div class="speedo-text">
+            <strong id="speedVal">0</strong>
+            <span>км/ч</span>
+          </div>
+          <div class="limit-sign" id="limitSign"><span id="limitSignVal">140</span></div>
+        </div>
+
+        <div class="coach-hint" id="coachHint">
+          <span class="hint-ico">i</span>
+          <span id="hintText">Откройте двери для посадки пассажиров</span>
+        </div>
+
+        <div class="stage-msg" id="stageMsg" aria-live="polite"></div>
+        <div class="stop-popup" id="stopPopup" aria-live="polite"></div>
+      </div>
+
+      <aside class="side-panel" aria-label="Информация о рейсе">
+        <section class="panel route-panel">
+          <div class="panel-head">
+            <h3>Маршрут смены</h3>
+            <span id="routeProgressText">1 / 5</span>
+          </div>
+          <div class="route-list" id="routeList"></div>
+        </section>
+        <section class="panel trip-panel">
+          <div class="panel-head"><h3>Показатели рейса</h3></div>
+          <div class="trip-stats">
+            <div class="trip-row"><span>Поезд</span><strong id="tripTrain">Иволга 3.0</strong></div>
+            <div class="trip-row"><span>Перевезено</span><strong id="tripBoarded">0 чел.</strong></div>
+            <div class="trip-row"><span>Точность остановок</span><strong id="tripAccuracy">—</strong></div>
+            <div class="trip-row"><span>Безопасность</span><strong id="tripSafety">100%</strong></div>
+            <div class="trip-row"><span>Посадка / высадка</span><strong id="tripExchange">—</strong></div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <section class="control-deck" id="controlDeck" aria-label="Управление поездом">
+      <div class="deck-aux">
+        <span class="deck-label">Управление</span>
+        <div class="aux-buttons">
+          <button id="reverserBtn" class="btn-aux" type="button" title="Реверс (R)">
+            <svg viewBox="0 0 24 24" class="ico"><path d="M7 7h10m0 0-3-3m3 3-3 3M17 17H7m0 0 3-3m-3 3 3 3" class="stroke"/></svg>
+            <span class="aux-text"><small>Реверс</small><b id="reverserLabel">Вперёд</b></span>
+          </button>
+          <button id="hornBtn" class="btn-aux" type="button" title="Сигнал (H)">
+            <svg viewBox="0 0 24 24" class="ico"><path d="M4 13v-2l11-5v12L4 13zm11-3a4 4 0 0 1 0 6M18 8a7 7 0 0 1 0 8" class="stroke"/><path d="M4 11H2v4h2z" class="fill"/></svg>
+            <span class="aux-text"><small>Сигнал</small><b>Тифон</b></span>
+          </button>
+          <button id="helpGameBtn" class="btn-aux mobile-only" type="button">
+            <svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="9" class="stroke"/><path d="M9.7 9.5a2.4 2.4 0 1 1 3.6 2c-.9.6-1.3 1.1-1.3 2.1M12 16.8v.2" class="stroke"/></svg>
+            <span class="aux-text"><small>Помощь</small><b>Правила</b></span>
+          </button>
+        </div>
+        <span class="key-hint">W / ↑ — тяга · S / ↓ — тормоз · Пробел — двери</span>
+      </div>
+
+      <div class="deck-drive">
+        <button id="throttleBtn" class="drive-btn throttle" type="button" aria-label="Тяга">
+          <span class="drive-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 5l6 7h-4v7h-4v-7H6z" class="fill"/></svg>
+          </span>
+          <span class="drive-text"><b>Тяга</b><small>Разгон · W / ↑</small></span>
+          <span class="drive-glow" aria-hidden="true"></span>
+        </button>
+        <button id="brakeBtn" class="drive-btn brake" type="button" aria-label="Тормоз">
+          <span class="drive-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 19l-6-7h4V5h4v7h4z" class="fill"/></svg>
+          </span>
+          <span class="drive-text"><b>Тормоз</b><small>Замедление · S / ↓</small></span>
+          <span class="drive-glow" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div class="deck-doors">
+        <div class="door-info">
+          <span class="deck-label">Двери и посадка</span>
+          <div class="door-status-line">
+            <span class="door-state" id="doorState">Двери закрыты</span>
+            <span class="door-count" id="doorCount">Готов к отправлению</span>
+          </div>
+          <div class="board-progress" id="boardProgress" hidden>
+            <div class="board-bar"><div class="board-fill" id="boardFill"></div></div>
+            <span id="boardLabel">Идёт посадка…</span>
+          </div>
+        </div>
+        <button id="doorBtn" class="door-btn" type="button">
+          <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M5 4h14v16H5zM12 4v16M8.5 12h.01M15.5 12h.01" class="stroke"/></svg>
+          <span id="doorBtnLabel">Открыть двери</span>
+        </button>
+      </div>
+    </section>
+  </section>
+
+  <!-- ===================== МОДАЛЬНЫЕ ОКНА ===================== -->
+  <div id="modalBackdrop" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button id="modalClose" class="modal-close" type="button" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" class="stroke"/></svg>
+      </button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="audio.js"></script>
+<script src="draw.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
